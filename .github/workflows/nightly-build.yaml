@@ -25,8 +25,9 @@ jobs:
         uses: ./.github/actions/setup-toolchain
 
       - name: Build wheel
-        uses: pypa/cibuildwheel@v2.22.0
+        uses: pypa/cibuildwheel@f9b966cfadf4109556cadc5bb39ddb72d0ce664e # v4.3.5
         env:
+          CIBW_BUILD_VERBOSITY: "1"
           CIBW_BUILD: cp312-win_amd64
 
       - uses: actions/upload-artifact@v4
@@ -47,8 +48,9 @@ jobs:
           python-version: "3.12"
 
       - name: Build wheel
-        uses: pypa/cibuildwheel@v2.22.0
+        uses: pypa/cibuildwheel@f9b966cfadf4109556cadc5bb39ddb72d0ce664e # v4.3.5
         env:
+          CIBW_BUILD_VERBOSITY: "1"
           CIBW_BUILD: cp312-manylinux_x86_64
 
       - uses: actions/upload-artifact@v4
