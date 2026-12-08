@@ -1,0 +1,57 @@
+name: Nightly Build
+
+on:
+  schedule:
+    - cron: '0 4 * * 0'  # weekly Sunday at 04:00 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install toolchain
+        uses: ./.github/actions/setup-toolchain
+
+      - name: Build wheel
+        uses: pypa/cibuildwheel@v2.22.0
+        env:
+          CIBW_BUILD: cp312-win_amd64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-windows-cp312
+          path: wheelhouse/*.whl
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel
+        uses: pypa/cibuildwheel@v2.22.0
+        env:
+          CIBW_BUILD: cp312-manylinux_x86_64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nightly-linux-cp312
+          path: wheelhouse/*.whl
