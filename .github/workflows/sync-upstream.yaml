@@ -17,13 +17,17 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Sync fork with upstream
+      - name: Sync fork with upstream (excluding .github)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/zainsharief/torchvulkan.git || true
           git fetch upstream
-          git merge upstream/main --ff-only || echo "Already up to date or conflict"
+          # Merge upstream but keep our .github directory intact
+          git merge upstream/main --ff-only -X ours --no-commit || true
+          git checkout HEAD -- .github/ 2>/dev/null || true
+          git add -A
+          git commit -m "Sync with upstream (excluding .github)" || echo "Nothing to commit"
           git push origin main
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
