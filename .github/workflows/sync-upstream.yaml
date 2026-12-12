@@ -25,26 +25,22 @@ jobs:
           git remote add upstream https://github.com/zainsharief/torchvulkan.git || true
           git fetch upstream main:refs/remotes/upstream/main
 
-          UPSTREAM_SHA=$(git rev-parse upstream/main)
-          CURRENT_SHA=$(git rev-parse HEAD)
-          echo "upstream=$UPSTREAM_SHA current=$CURRENT_SHA"
-
-          # preserve our workflow files across the reset
-          mkdir -p /tmp/keep
-          cp -a .github/. /tmp/keep/
-
           if git merge-base --is-ancestor upstream/main HEAD; then
             echo "already up to date"
             exit 0
           fi
-          git reset --hard upstream/main
-          cp -a /tmp/keep/. .github/
 
-          if git status --porcelain | grep -q .; then
-            git add -A
-            git commit -m "Sync with upstream $(git rev-parse --short upstream/main)"
-          else
-            echo "nothing to commit"
+          # merge upstream into fork main; fork intentionally removed the upstream
+          # test workflow, so resolve any conflict on it by keeping it removed
+          if ! git merge upstream/main -m "Merge upstream main $(git rev-parse --short upstream/main)"; then
+            if git status --porcelain | grep -q "test_torchvulkan.yml"; then
+              git rm -f .github/workflows/test_torchvulkan.yml
+              git add -A
+              git commit -m "Merge upstream main $(git rev-parse --short upstream/main), keep test workflow removed"
+            else
+              git merge --abort
+              exit 1
+            fi
           fi
           git push origin main
         env:
