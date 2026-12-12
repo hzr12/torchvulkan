@@ -17,17 +17,36 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Sync fork with upstream (excluding .github)
+      - name: Sync fork with upstream
         run: |
+          set -e
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/zainsharief/torchvulkan.git || true
-          git fetch upstream
-          # Merge upstream but keep our .github directory intact
-          git merge upstream/main --ff-only -X ours --no-commit || true
-          git checkout HEAD -- .github/ 2>/dev/null || true
-          git add -A
-          git commit -m "Sync with upstream (excluding .github)" || echo "Nothing to commit"
+          git fetch upstream main
+
+          UPSTREAM_SHA=$(git rev-parse upstream/main)
+          CURRENT_SHA=$(git rev-parse HEAD)
+          echo "upstream=$UPSTREAM_SHA current=$CURRENT_SHA"
+
+          # preserve our workflow files across the reset
+          mkdir -p /tmp/keep
+          cp -r .github /tmp/keep/ 2>/dev/null || true
+
+          # move fork main onto upstream, keeping our local commits as a merge
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "already up to date"
+            exit 0
+          fi
+          git reset --hard upstream/main
+          cp -r /tmp/keep/.github .github 2>/dev/null || true
+
+          if git status --porcelain | grep -q .; then
+            git add -A
+            git commit -m "Sync with upstream $(git rev-parse --short upstream/main)"
+          else
+            echo "nothing to commit"
+          fi
           git push origin main
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
