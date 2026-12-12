@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  workflows: write
 
 jobs:
   sync:
@@ -31,18 +30,36 @@ jobs:
             exit 0
           fi
 
-          # merge upstream into fork main; fork intentionally removed the upstream
-          # test workflow, so resolve any conflict on it by keeping it removed
+          # remember fork's own workflow files; the merge must not replace them
+          # (the Actions app cannot push workflow files)
+          mkdir -p /tmp/fork-wf
+          cp -a .github/workflows/. /tmp/fork-wf/
+
           if ! git merge upstream/main -m "Merge upstream main $(git rev-parse --short upstream/main)"; then
-            if git status --porcelain | grep -q "test_torchvulkan.yml"; then
-              git rm -f .github/workflows/test_torchvulkan.yml
-              git add -A
-              git commit -m "Merge upstream main $(git rev-parse --short upstream/main), keep test workflow removed"
-            else
+            # fork intentionally removed the upstream test workflow
+            git rm -f .github/workflows/test_torchvulkan.yml 2>/dev/null || true
+            git add -A
+            git commit -m "Merge upstream main $(git rev-parse --short upstream/main), keep test workflow removed" || {
               git merge --abort
               exit 1
-            fi
+            }
           fi
+
+          # put fork's workflow files back over whatever the merge brought in,
+          # and drop any workflow file upstream added that fork does not have
+          # (the Actions app cannot push new workflow files)
+          cp -a /tmp/fork-wf/. .github/workflows/
+          for f in .github/workflows/*; do
+            base=$(basename "$f")
+            if [ ! -e "/tmp/fork-wf/$base" ]; then
+              git rm -f "$f" 2>/dev/null || rm -f "$f"
+            fi
+          done
+          if git status --porcelain | grep -q .; then
+            git add -A
+            git commit -m "Keep fork workflow files"
+          fi
+
           git push origin main
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
