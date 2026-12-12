@@ -31,7 +31,7 @@ jobs:
 
           # preserve our workflow files across the reset
           mkdir -p /tmp/keep
-          cp -r .github /tmp/keep/ 2>/dev/null || true
+          cp -a .github/. /tmp/keep/
 
           # move fork main onto upstream, keeping our local commits as a merge
           if git merge-base --is-ancestor upstream/main HEAD; then
@@ -39,7 +39,7 @@ jobs:
             exit 0
           fi
           git reset --hard upstream/main
-          cp -r /tmp/keep/.github .github 2>/dev/null || true
+          cp -a /tmp/keep/. .github/
 
           if git status --porcelain | grep -q .; then
             git add -A
