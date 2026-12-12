@@ -19,11 +19,11 @@ jobs:
 
       - name: Sync fork with upstream
         run: |
-          set -e
+          set -x
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/zainsharief/torchvulkan.git || true
-          git fetch upstream main
+          git fetch upstream main:refs/remotes/upstream/main
 
           UPSTREAM_SHA=$(git rev-parse upstream/main)
           CURRENT_SHA=$(git rev-parse HEAD)
@@ -33,7 +33,6 @@ jobs:
           mkdir -p /tmp/keep
           cp -a .github/. /tmp/keep/
 
-          # move fork main onto upstream, keeping our local commits as a merge
           if git merge-base --is-ancestor upstream/main HEAD; then
             echo "already up to date"
             exit 0
